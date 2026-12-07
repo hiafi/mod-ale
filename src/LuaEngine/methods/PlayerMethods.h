@@ -5148,7 +5148,7 @@ namespace LuaPlayer
      *         CR_CRIT_MELEE            = 8,
      *         CR_CRIT_RANGED           = 9,
      *         CR_CRIT_SPELL            = 10,
-     *         CR_HIT_TAKEN_MELEE       = 11,
+     *         CR_PROC_CHANCE           = 11, // Custom stat (was CR_HIT_TAKEN_MELEE)
      *         CR_HIT_TAKEN_RANGED      = 12,
      *         CR_HIT_TAKEN_SPELL       = 13,
      *         CR_CRIT_TAKEN_MELEE      = 14,
@@ -5157,9 +5157,9 @@ namespace LuaPlayer
      *         CR_HASTE_MELEE           = 17,
      *         CR_HASTE_RANGED          = 18,
      *         CR_HASTE_SPELL           = 19,
-     *         CR_WEAPON_SKILL_MAINHAND = 20,
-     *         CR_WEAPON_SKILL_OFFHAND  = 21,
-     *         CR_WEAPON_SKILL_RANGED   = 22,
+     *         CR_MASTERY               = 20, // Custom stat (was CR_WEAPON_SKILL_MAINHAND)
+     *         CR_VERSATILITY           = 21, // Custom stat (was CR_WEAPON_SKILL_OFFHAND)
+     *         CR_COOLDOWN_REDUCTION    = 22, // Custom stat (was CR_WEAPON_SKILL_RANGED)
      *         CR_EXPERTISE             = 23,
      *         CR_ARMOR_PENETRATION     = 24
      *     };
@@ -5175,6 +5175,78 @@ namespace LuaPlayer
 
         player->ApplyRatingMod(CombatRating(stat), value, apply);
         return 0;
+    }
+
+    /**
+     * Returns the [Player]'s current effective Mastery percentage - the custom stat's
+     * gear-rating-derived component plus any flat SPELL_AURA_MOD_CUSTOM_STAT_PCT talent/aura
+     * bonus, exactly as used server-side (Player::GetMasteryPercentage). Added so
+     * client/CustomCharacterStats/CustomCharacterStats.lua can display the flat component too,
+     * which GetCombatRating() alone (the native client API) can't see - see
+     * docs/itemization-changes.md's "Flat, gear-independent grants" section.
+     *
+     * @return float masteryPct
+     */
+    int GetMasteryPercentage(lua_State* L, Player* player)
+    {
+        ALE::Push(L, player->GetMasteryPercentage());
+        return 1;
+    }
+
+    /**
+     * Returns the [Player]'s current effective Versatility percentage - same shape as
+     * GetMasteryPercentage, see its own doc comment.
+     *
+     * @return float versatilityPct
+     */
+    int GetVersatilityPercentage(lua_State* L, Player* player)
+    {
+        ALE::Push(L, player->GetVersatilityPercentage());
+        return 1;
+    }
+
+    /**
+     * Returns the [Player]'s current effective Cooldown Haste percentage - same shape as
+     * GetMasteryPercentage, see its own doc comment.
+     *
+     * @return float cooldownHastePct
+     */
+    int GetCooldownHastePercentage(lua_State* L, Player* player)
+    {
+        ALE::Push(L, player->GetCooldownHastePercentage());
+        return 1;
+    }
+
+    /**
+     * Returns the [Player]'s current effective Proc Chance percentage - same shape as
+     * GetMasteryPercentage, see its own doc comment.
+     *
+     * @return float procChancePct
+     */
+    int GetProcChancePercentage(lua_State* L, Player* player)
+    {
+        ALE::Push(L, player->GetProcChancePercentage());
+        return 1;
+    }
+
+    /**
+     * Returns the [Player]'s total melee, ranged and spell haste percentages, read back from the
+     * composed attack/cast speed multipliers - so it includes haste rating plus every haste aura
+     * (e.g. SPELL_AURA_MOD_MELEE_RANGED_HASTE, SPELL_AURA_HASTE_ALL) and slows. The client's
+     * GetCombatRatingBonus(CR_HASTE_*) only sees the rating component; see
+     * client/CustomCharacterStats/CustomCharacterStats.lua.
+     *
+     * @return float meleeHastePct
+     * @return float rangedHastePct
+     * @return float spellHastePct
+     */
+    int GetHastePercentages(lua_State* L, Player* player)
+    {
+        auto toHastePct = [](float speedMult) { return speedMult > 0.0f ? (1.0f / speedMult - 1.0f) * 100.0f : 0.0f; };
+        ALE::Push(L, toHastePct(player->m_modAttackSpeedPct[BASE_ATTACK]));
+        ALE::Push(L, toHastePct(player->m_modAttackSpeedPct[RANGED_ATTACK]));
+        ALE::Push(L, toHastePct(player->GetFloatValue(UNIT_MOD_CAST_SPEED)));
+        return 3;
     }
 
     /**
