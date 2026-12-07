@@ -860,6 +860,11 @@ ALERegister<Player> PlayerMethods[] =
     { "ToggleInstantFlight", &LuaPlayer::ToggleInstantFlight },
     { "SetCreationTime", &LuaPlayer::SetCreationTime },
     { "ApplyRatingMod", &LuaPlayer::ApplyRatingMod },
+    { "GetMasteryPercentage", &LuaPlayer::GetMasteryPercentage },
+    { "GetVersatilityPercentage", &LuaPlayer::GetVersatilityPercentage },
+    { "GetCooldownHastePercentage", &LuaPlayer::GetCooldownHastePercentage },
+    { "GetProcChancePercentage", &LuaPlayer::GetProcChancePercentage },
+    { "GetHastePercentages", &LuaPlayer::GetHastePercentages },
 
 #ifdef MOD_PLAYERBOTS
     { "IsPlayerbot", &LuaPlayerBot::IsPlayerbot },
